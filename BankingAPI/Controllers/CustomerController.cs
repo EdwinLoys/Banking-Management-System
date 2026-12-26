@@ -318,6 +318,77 @@ namespace BankingAPI.Controllers
             }
         }
 
+        // GET by customer number — used by the customer summary screen.
+        [HttpGet("by-crno/{crNo}")]
+        public async Task<IActionResult> GetByCustomerNo(string crNo)
+        {
+            if (string.IsNullOrWhiteSpace(crNo))
+                return BadRequest("Customer number is required");
+
+            var customer = await _db.Customers
+                .Include(c => c.Accounts)
+                    .ThenInclude(a => a.Transactions)
+                .FirstOrDefaultAsync(c => c.CustomerNo == crNo.Trim().ToUpper());
+
+            if (customer == null)
+                return NotFound("Customer not found");
+
+            var loans = await _db.Loans
+                .Include(l => l.EmiPayments)
+                .Where(l => l.CustomerId == customer.CustomerId)
+                .ToListAsync();
+
+            return Ok(new
+            {
+                customer.CustomerId,
+                customer.CustomerNo,
+                customer.FullName,
+                customer.Email,
+                customer.Phone,
+                customer.Status,
+                customer.CreatedAt,
+                Accounts = customer.Accounts.Select(a => new
+                {
+                    a.AccountId,
+                    a.AccountNumber,
+                    a.AccountType,
+                    a.Balance,
+                    a.CreatedAt,
+                    Transactions = a.Transactions
+                        .OrderByDescending(t => t.CreatedAt)
+                        .Take(20)
+                        .Select(t => new
+                        {
+                            t.TransactionId,
+                            t.Type,
+                            t.Amount,
+                            t.Description,
+                            t.CreatedAt
+                        })
+                }),
+                Loans = loans.Select(l => new
+                {
+                    l.LoanId,
+                    l.LoanNo,
+                    l.LoanType,
+                    l.Amount,
+                    l.MonthlyPayment,
+                    l.InterestRate,
+                    l.TotalPayable,
+                    l.Months,
+                    l.Status,
+                    l.Progress,
+                    EmiPayments = l.EmiPayments.Select(e => new
+                    {
+                        e.EmiId,
+                        e.Amount,
+                        e.PaidAt,
+                        e.Note
+                    })
+                })
+            });
+        }
+
         // GET by id — full data for PDF — fix the navigation includes
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
