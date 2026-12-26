@@ -280,7 +280,15 @@ cd BankingAPI
 dotnet ef database update
 ```
 
-Use the connection string from your root `.env` settings when running migrations from your host, with SQL Server at `localhost,1433`. The SQL Server container must be healthy first.
+In PowerShell, load the same values from your `.env` file (replace the example values below with the values you chose), then run the migration command from the API project folder:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=BankingDB;User Id=sa;Password=YOUR_SA_PASSWORD;Encrypt=True;TrustServerCertificate=True;"
+$env:Jwt__Key = "YOUR_RANDOM_JWT_SECRET_OF_AT_LEAST_32_BYTES"
+dotnet ef database update
+```
+
+The SQL Server container must be healthy first. If the EF command is not installed, install the .NET 8 tool with `dotnet tool install --global dotnet-ef --version 8.0.0`.
 
 5. Open the frontend at [http://localhost:8080](http://localhost:8080). The API health endpoint is [http://localhost:10000/health](http://localhost:10000/health).
 
