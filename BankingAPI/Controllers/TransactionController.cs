@@ -48,9 +48,12 @@ namespace BankingAPI.Controllers
         [HttpPost("deposit")]
         public async Task<IActionResult> Deposit(DepositWithdrawDto dto)
         {
-            var account = await _db.Accounts.FindAsync(dto.AccountId);
-            if (account == null) return NotFound("Account not found");
             if (dto.Amount <= 0) return BadRequest("Amount must be greater than zero");
+
+            await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            var account = await _db.Accounts.SingleOrDefaultAsync(a => a.AccountId == dto.AccountId);
+            if (account == null) return NotFound("Account not found");
+
             account.Balance += dto.Amount;
             _db.Transactions.Add(new Transaction
             {
@@ -60,16 +63,20 @@ namespace BankingAPI.Controllers
                 AccountId = dto.AccountId
             });
             await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
             return Ok(new { message = "Deposit successful", newBalance = account.Balance });
         }
 
         [HttpPost("withdraw")]
         public async Task<IActionResult> Withdraw(DepositWithdrawDto dto)
         {
-            var account = await _db.Accounts.FindAsync(dto.AccountId);
-            if (account == null) return NotFound("Account not found");
             if (dto.Amount <= 0) return BadRequest("Amount must be greater than zero");
+
+            await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            var account = await _db.Accounts.SingleOrDefaultAsync(a => a.AccountId == dto.AccountId);
+            if (account == null) return NotFound("Account not found");
             if (account.Balance < dto.Amount) return BadRequest($"Insufficient balance. Current: LKR {account.Balance:N2}");
+
             account.Balance -= dto.Amount;
             _db.Transactions.Add(new Transaction
             {
@@ -79,23 +86,34 @@ namespace BankingAPI.Controllers
                 AccountId = dto.AccountId
             });
             await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
             return Ok(new { message = "Withdrawal successful", newBalance = account.Balance });
         }
 
         [HttpPost("transfer")]
         public async Task<IActionResult> Transfer(TransferDto dto)
         {
-            var from = await _db.Accounts.FindAsync(dto.FromAccountId);
-            var to = await _db.Accounts.FindAsync(dto.ToAccountId);
+            if (dto.Amount <= 0) return BadRequest("Amount must be greater than zero");
+            if (dto.FromAccountId == dto.ToAccountId)
+                return BadRequest("Source and destination accounts must be different.");
+
+            await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            var accountIds = new[] { dto.FromAccountId, dto.ToAccountId }.OrderBy(id => id).ToArray();
+            var accounts = await _db.Accounts
+                .Where(a => accountIds.Contains(a.AccountId))
+                .OrderBy(a => a.AccountId)
+                .ToListAsync();
+            var from = accounts.SingleOrDefault(a => a.AccountId == dto.FromAccountId);
+            var to = accounts.SingleOrDefault(a => a.AccountId == dto.ToAccountId);
             if (from == null) return NotFound("Source account not found");
             if (to == null) return NotFound("Destination account not found");
-            if (dto.Amount <= 0) return BadRequest("Amount must be greater than zero");
             if (from.Balance < dto.Amount) return BadRequest($"Insufficient balance. Current: LKR {from.Balance:N2}");
             from.Balance -= dto.Amount;
             to.Balance += dto.Amount;
             _db.Transactions.Add(new Transaction { Type = "Transfer Out", Amount = dto.Amount, Description = dto.Description, AccountId = dto.FromAccountId });
             _db.Transactions.Add(new Transaction { Type = "Transfer In", Amount = dto.Amount, Description = dto.Description, AccountId = dto.ToAccountId });
             await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
             return Ok(new { message = "Transfer successful", newBalance = from.Balance });
         }
 
