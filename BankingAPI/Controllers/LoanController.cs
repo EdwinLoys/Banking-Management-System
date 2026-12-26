@@ -227,24 +227,24 @@ namespace BankingAPI.Controllers
             if (loan.Status == "Rejected") return BadRequest("Loan was rejected.");
             if (loan.Status != "Active") return BadRequest($"Loan status is '{loan.Status}'.");
 
-            Account? account = null;
-
-            if (!string.IsNullOrWhiteSpace(dto.CustomerNo))
+            if (!string.IsNullOrWhiteSpace(dto.CustomerNo) &&
+                !string.Equals(dto.CustomerNo.Trim(), loan.Customer?.CustomerNo, StringComparison.OrdinalIgnoreCase))
             {
-                var cust = await _db.Customers
-                    .Include(c => c.Accounts)
-                    .FirstOrDefaultAsync(c => c.CustomerNo == dto.CustomerNo.Trim().ToUpper());
-                if (cust == null) return NotFound($"Customer '{dto.CustomerNo}' not found");
-                account = cust.Accounts.FirstOrDefault();
-                if (account == null) return BadRequest($"Customer {dto.CustomerNo} has no account");
-            }
-            else
-            {
-                account = loan.Customer?.Accounts?.FirstOrDefault();
+                return BadRequest("Customer number does not match the loan owner.");
             }
 
-            if (account == null) return BadRequest("No account found");
+            // Always debit an account belonging to the loan owner. A caller-supplied
+            // customer number must never redirect the payment to another customer's account.
+            var account = loan.Customer?.Accounts?.FirstOrDefault();
+            if (account == null) return BadRequest("The loan owner has no account.");
             if (dto.Amount <= 0) return BadRequest("Amount must be greater than zero");
+
+            var payable = loan.TotalPayable > 0 ? loan.TotalPayable : loan.Amount;
+            var totalAlreadyPaid = loan.EmiPayments?.Sum(e => e.Amount) ?? 0m;
+            var remainingBeforePayment = Math.Max(payable - totalAlreadyPaid, 0m);
+            if (dto.Amount > remainingBeforePayment)
+                return BadRequest($"Payment exceeds the remaining loan balance of LKR {remainingBeforePayment:N2}.");
+
             if (account.Balance < dto.Amount)
                 return BadRequest($"Insufficient balance. Balance: LKR {account.Balance:N2}. Required: LKR {dto.Amount:N2}");
 
@@ -267,8 +267,7 @@ namespace BankingAPI.Controllers
                     ? $"EMI payment LKR {dto.Amount:N2}" : dto.Note
             });
 
-            var totalPaid = (loan.EmiPayments?.Sum(e => e.Amount) ?? 0) + dto.Amount;
-            var payable = loan.TotalPayable > 0 ? loan.TotalPayable : loan.Amount;
+            var totalPaid = totalAlreadyPaid + dto.Amount;
             loan.Progress = (int)Math.Min(Math.Round(totalPaid / payable * 100), 100);
             if (loan.Progress >= 100) loan.Status = "Completed";
 
@@ -289,8 +288,9 @@ namespace BankingAPI.Controllers
             });
         }
 
-        // ── GET export CSV ─────────────────────────────────────
+        // ── GET export CSV (Admin only) ─────────────────────────
         [HttpGet("export/csv")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> ExportCsv(
             [FromQuery] string? loanType,
             [FromQuery] string? status)
