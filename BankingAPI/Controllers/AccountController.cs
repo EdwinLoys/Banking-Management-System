@@ -86,13 +86,19 @@ namespace BankingAPI.Controllers
         [HttpPost("create")]
         public async Task<IActionResult> Create(CreateAccountDto dto)
         {
+            if (string.IsNullOrWhiteSpace(dto.AccountType))
+                return BadRequest("Account type is required.");
+
             Customer? customer = await _db.Customers.FindAsync(dto.CustomerId);
             if (customer == null)
                 return NotFound("Customer not found. Check the Customer ID.");
 
-            var rng = new Random();
             string accNo;
-            do { accNo = rng.NextInt64(1000000000L, 9999999999L).ToString(); }
+            do
+            {
+                accNo = System.Security.Cryptography.RandomNumberGenerator
+                    .GetInt32(100000000, 999999999).ToString();
+            }
             while (await _db.Accounts.AnyAsync(a => a.AccountNumber == accNo));
 
             var account = new Account
