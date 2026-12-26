@@ -2,7 +2,7 @@ import { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
-const API = 'https://localhost:7001';
+const API = (process.env.REACT_APP_API_URL || '').replace(/\/+$/, '');
 
 export default function Login() {
   const [role,     setRole]     = useState(null);
