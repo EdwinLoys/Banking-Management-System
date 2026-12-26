@@ -113,6 +113,8 @@ namespace BankingAPI.Controllers
             if (dto.Amount <= 0) return BadRequest("Loan amount must be greater than zero");
             if (dto.Months <= 0) return BadRequest("Months must be greater than zero");
             if (string.IsNullOrWhiteSpace(dto.LoanType)) return BadRequest("Loan type required");
+            if (!LoanTypeConfig.IsSupported(dto.LoanType))
+                return BadRequest("Unsupported loan type.");
 
             var customer = await _db.Customers
                 .Include(c => c.Accounts)
