@@ -10,5 +10,7 @@ WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=10000
 EXPOSE 10000
 COPY --from=build /app/publish .
+RUN mkdir -p /home/app/.aspnet/DataProtection-Keys \
+    && chown -R app:app /home/app/.aspnet
 USER app
 ENTRYPOINT ["dotnet", "BankingAPI.dll"]
