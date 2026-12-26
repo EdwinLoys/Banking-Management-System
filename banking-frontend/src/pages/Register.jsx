@@ -2,6 +2,8 @@ import { useState } from 'react';
 import axios from 'axios';
 import { useNavigate, Link } from 'react-router-dom';
 
+const API = (process.env.REACT_APP_API_URL || '').replace(/\/+$/, '');
+
 export default function Register() {
     const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
@@ -11,10 +13,11 @@ export default function Register() {
 
     const handleRegister = async () => {
         try {
-            await axios.post('https://localhost:7001/api/auth/register', {
+            await axios.post(`${API}/api/auth/create-staff`, {
                 fullName,
                 email,
-                password
+                password,
+                role: 'Employee'
             });
             setMessage('Registered successfully! Redirecting...');
             setTimeout(() => navigate('/login'), 2000);
