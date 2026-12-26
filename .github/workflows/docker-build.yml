@@ -21,6 +21,8 @@ jobs:
         run: docker build -t banking-api:ci ./BankingAPI
       - name: Build backend with .NET SDK
         run: dotnet build BankingAPI/BankingAPI.csproj --configuration Release
+      - name: Run backend unit tests
+        run: dotnet test BankingAPI.Tests/BankingAPI.Tests.csproj --configuration Release --logger "console;verbosity=normal"
 
   build-frontend:
     runs-on: ubuntu-latest
