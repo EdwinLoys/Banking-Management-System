@@ -254,6 +254,63 @@ Open [http://localhost:3000](http://localhost:3000)
 
 ---
 
+## 🐳 Docker (Full Stack)
+
+Docker support is available for the ASP.NET Core API, React frontend, and a local SQL Server 2022 Developer database.
+
+### Requirements
+
+- Docker Desktop with Docker Compose v2
+- At least 4 GB RAM available to Docker for the SQL Server container
+
+### Start the application locally
+
+1. Copy `.env.example` to `.env` in the repository root.
+2. Replace `SA_PASSWORD` and `JWT_KEY` with your own strong secret values. Do not commit the `.env` file.
+3. Start the containers from the repository root:
+
+```bash
+docker compose up --build -d
+```
+
+4. Apply the existing EF Core migrations to the SQL Server database. With the .NET 8 SDK installed, run:
+
+```bash
+cd BankingAPI
+dotnet ef database update
+```
+
+Use the connection string from your root `.env` settings when running migrations from your host, with SQL Server at `localhost,1433`. The SQL Server container must be healthy first.
+
+5. Open the frontend at [http://localhost:8080](http://localhost:8080). The API health endpoint is [http://localhost:10000/health](http://localhost:10000/health).
+
+Useful commands:
+
+```bash
+docker compose ps
+docker compose logs -f api
+docker compose logs -f frontend
+docker compose down
+```
+
+To stop containers and preserve database data, use `docker compose down`. To delete the database volume as well, use `docker compose down -v` (this permanently deletes local database data).
+
+### Environment variables for deployment
+
+Configure these values in your hosting platform rather than committing secrets:
+
+- `ConnectionStrings__DefaultConnection`: SQL Server connection string.
+- `Jwt__Key`: random secret of at least 32 bytes.
+- `Cors__AllowedOrigins__0`: exact public frontend origin, including scheme.
+- `ASPNETCORE_HTTP_PORTS`: API container listens on port 10000.
+- `REACT_APP_API_URL`: public API base URL, supplied when building the React image.
+
+The React application embeds its API URL at build time. Rebuild the frontend image after changing `REACT_APP_API_URL`. The API Swagger UI is enabled only in Development. The `/health` endpoint is available in all environments.
+
+GitHub Actions builds both Docker images on pushes and pull requests to `master`. These image builds do not replace runtime checks, database migration checks, or business-logic tests.
+
+---
+
 ## ☁️ Deployment
 
 ### Azure
