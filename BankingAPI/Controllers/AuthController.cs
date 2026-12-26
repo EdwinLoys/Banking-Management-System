@@ -63,8 +63,12 @@ namespace BankingAPI.Controllers
             if (await _db.Users.AnyAsync(u => u.Email == dto.Email.ToLower().Trim()))
                 return BadRequest(new { message = "Email already exists" });
 
-            // First user ever becomes Admin automatically
+            // The first account is the bootstrap administrator.
+            // After that, only an authenticated administrator may create staff accounts.
             var isFirst = !await _db.Users.AnyAsync();
+            if (!isFirst && !User.IsInRole("Admin"))
+                return Forbid();
+
             var role = isFirst ? "Admin"
                         : (dto.Role?.Trim() == "Admin" ? "Admin" : "Employee");
 
