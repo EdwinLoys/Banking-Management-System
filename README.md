@@ -129,23 +129,19 @@ banking-frontend/               ← React.js
 ### 1 — Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/banking-management-system.git
-cd banking-management-system
+git clone https://github.com/EdwinLoys/Banking-Management-System.git
+cd Banking-Management-System
 ```
 
 ### 2 — Configure the backend
 
-Open `BankingAPI/appsettings.json` and update:
+Do not commit database passwords or JWT signing keys. For local development, configure the connection string and JWT key using .NET User Secrets or environment variables. For Docker, use the repository-root `.env` file (created from `.env.example`) and keep it out of Git.
 
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost;Database=BankingDB;Trusted_Connection=True;TrustServerCertificate=True;"
-  },
-  "Jwt": {
-    "Key": "BankingApp@Super#Secret!Key2024Secure"
-  }
-}
+Example local environment variable names:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=BankingDB;User Id=sa;Password=YOUR_SA_PASSWORD;Encrypt=True;TrustServerCertificate=True;"
+$env:Jwt__Key = "YOUR_RANDOM_JWT_SECRET_OF_AT_LEAST_32_BYTES"
 ```
 
 ### 3 — Run database migrations
@@ -185,14 +181,9 @@ Open [http://localhost:3000](http://localhost:3000)
 
 ---
 
-## 🔑 Default Login
+## 🔑 Initial administrator account
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@bank.com | Admin@123 |
-| Employee | employee@bank.com | Employee@123 |
-
-> ⚠️ Change passwords immediately in a production environment.
+There are no default login credentials. On a new, empty database, the first account created through `POST /api/auth/create-staff` is assigned the Admin role. After that, only an authenticated administrator can create staff accounts. Choose a unique strong password for the initial administrator.
 
 ---
 
@@ -313,7 +304,7 @@ Configure these values in your hosting platform rather than committing secrets:
 - `ASPNETCORE_HTTP_PORTS`: API container listens on port 10000.
 - `REACT_APP_API_URL`: public API base URL, supplied when building the React image.
 
-The React application embeds its API URL at build time. Rebuild the frontend image after changing `REACT_APP_API_URL`. The API Swagger UI is enabled only in Development. The `/health` endpoint is available in all environments.
+The React application embeds its API URL at build time. Rebuild the frontend image after changing `REACT_APP_API_URL`. The API Swagger UI is disabled by default in Production. For local Docker development, set `SWAGGER_ENABLED=true` in `.env` and recreate the API container. Keep it `false` on public deployments. The `/health` endpoint is available in all environments.
 
 GitHub Actions builds both Docker images on pushes and pull requests to `master`. These image builds do not replace runtime checks, database migration checks, or business-logic tests.
 
