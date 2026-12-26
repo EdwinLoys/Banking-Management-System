@@ -162,9 +162,9 @@ POST /api/auth/create-staff
 ```
 ```json
 {
-  "fullName": "Bank Admin",
-  "email":    "admin@bank.com",
-  "password": "Admin@123",
+  "fullName": "Your Name",
+  "email":    "your-admin@example.com",
+  "password": "ChooseYourOwnUniqueStrongPassword",
   "role":     "Admin"
 }
 ```
