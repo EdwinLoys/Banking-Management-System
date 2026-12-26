@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+test('redirects the root route to the banking login page', () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(screen.getByText(/welcome back/i)).toBeInTheDocument();
+  expect(screen.getByText(/sign in to your banking dashboard/i)).toBeInTheDocument();
 });

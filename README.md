@@ -144,14 +144,23 @@ $env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=Bank
 $env:Jwt__Key = "YOUR_RANDOM_JWT_SECRET_OF_AT_LEAST_32_BYTES"
 ```
 
-### 3 — Run database migrations
+### 3 — Check and apply the existing database migrations
 
-Open **Package Manager Console** in Visual Studio:
+This repository already contains Entity Framework Core migrations. Do **not** create another `InitialCreate` migration for an existing database.
 
-```bash
-Add-Migration InitialCreate
-Update-Database
+First, inspect the migration history and compare it with the target database:
+
+```powershell
+dotnet ef migrations list --project BankingAPI/BankingAPI.csproj
 ```
+
+For a brand-new, empty development database only, after configuring the correct connection string and taking a backup where applicable, apply the repository's existing migrations:
+
+```powershell
+dotnet ef database update --project BankingAPI/BankingAPI.csproj
+```
+
+For an existing database containing banking data, do not run migrations until you have verified its `__EFMigrationsHistory` rows against the migration list and taken a restorable backup. Never use `docker compose down -v` to troubleshoot a database.
 
 ### 4 — Create the first Admin account
 

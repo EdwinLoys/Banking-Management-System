@@ -106,7 +106,21 @@ class Program
         app.UseCors("AllowReact");
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapHealthChecks("/health");
+        app.MapHealthChecks("/health"); // Liveness: confirms the API process is running.
+        app.MapGet("/health/ready", async (BankingContext db, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var canConnect = await db.Database.CanConnectAsync(cancellationToken);
+                return canConnect
+                    ? Results.Ok(new { status = "Healthy", database = "Connected" })
+                    : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+            catch
+            {
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+        }); // Readiness: confirms SQL Server is reachable.
         app.MapControllers();
 
         // Hosting platforms terminate HTTPS at their reverse proxy.

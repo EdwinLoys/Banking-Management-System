@@ -13,12 +13,27 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate Docker Compose configuration
         run: cp .env.example .env && docker compose config --quiet
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
       - name: Build backend image
         run: docker build -t banking-api:ci ./BankingAPI
+      - name: Build backend with .NET SDK
+        run: dotnet build BankingAPI/BankingAPI.csproj --configuration Release
 
   build-frontend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install frontend dependencies
+        working-directory: banking-frontend
+        run: npm ci --legacy-peer-deps
+      - name: Run frontend tests
+        working-directory: banking-frontend
+        run: npm test -- --watchAll=false --runInBand
+      - name: Build frontend
+        working-directory: banking-frontend
+        run: npm run build
       - name: Build frontend image
         run: docker build -t banking-frontend:ci ./banking-frontend
