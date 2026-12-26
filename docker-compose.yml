@@ -26,11 +26,14 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_HTTP_PORTS: "10000"
+      Swagger__Enabled: ${SWAGGER_ENABLED:-false}
       ConnectionStrings__DefaultConnection: "Server=database,1433;Database=BankingDB;User Id=sa;Password=${SA_PASSWORD};Encrypt=True;TrustServerCertificate=True;"
       Jwt__Key: ${JWT_KEY:?Set JWT_KEY in your .env file}
       Cors__AllowedOrigins__0: ${FRONTEND_ORIGIN:-http://localhost:8080}
     ports:
       - "10000:10000"
+    volumes:
+      - banking-api-data-protection-keys:/home/app/.aspnet/DataProtection-Keys
     depends_on:
       database:
         condition: service_healthy
@@ -51,3 +54,4 @@ services:
 
 volumes:
   banking-sql-data:
+  banking-api-data-protection-keys:
