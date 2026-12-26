@@ -196,6 +196,31 @@ There are no default login credentials. On a new, empty database, the first acco
 
 ---
 
+## ☁️ Deploy the React frontend to Vercel
+
+The React frontend can be deployed to Vercel. The ASP.NET Core API and SQL Server database are separate services and must be hosted on a backend-capable platform; Vercel does not run this repository's Docker Compose SQL Server/API stack as-is.
+
+### Vercel project settings
+
+1. Import this GitHub repository into Vercel.
+2. Set the **Root Directory** to `banking-frontend`.
+3. Use the Create React App framework preset.
+4. Use `npm run build` as the build command and `build` as the output directory. The included `vercel.json` supplies these settings and the SPA route fallback.
+5. Add the following environment variable for **Production**, **Preview**, and **Development** as appropriate:
+
+   - `REACT_APP_API_URL`: the HTTPS base URL of the separately deployed ASP.NET Core API (no trailing slash).
+
+6. Configure the API's CORS allowed origin to the exact Vercel frontend domain, for example `https://your-project.vercel.app`.
+7. Deploy the project and test login, customer lookup, account operations, transactions, and loans against the deployed API.
+
+Do not set `REACT_APP_API_URL` to `http://localhost:10000` for a public deployment. The React build embeds this value at build time, so trigger a new deployment after changing it. Never place SQL passwords, JWT signing keys, or other backend secrets in Vercel's `REACT_APP_*` variables because those values are exposed to browser users.
+
+### Backend hosting requirement
+
+Deploy the .NET 8 API and SQL Server database separately (for example, to Azure or another platform that supports containers and persistent SQL Server storage). Configure the API's database connection string, JWT key, and CORS origin as server-side environment variables. Do not expose the database directly to the public internet.
+
+---
+
 ## 🌐 API Endpoints
 
 ### Auth
