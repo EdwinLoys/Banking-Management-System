@@ -13,11 +13,14 @@ export default function Register() {
 
     const handleRegister = async () => {
         try {
+            const token = localStorage.getItem('token');
             await axios.post(`${API}/api/auth/create-staff`, {
                 fullName,
                 email,
                 password,
                 role: 'Employee'
+            }, {
+                headers: token ? { Authorization: `Bearer ${token}` } : {}
             });
             setMessage('Registered successfully! Redirecting...');
             setTimeout(() => navigate('/login'), 2000);
