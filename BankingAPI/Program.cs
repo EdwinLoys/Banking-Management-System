@@ -18,7 +18,7 @@ class Program
             connectionString.Contains("YOUR_CONNECTION_STRING_HERE", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException(
-                "ConnectionStrings:DefaultConnection is missing. Configure it using user secrets or the ConnectionStrings__DefaultConnection environment variable.");
+                "ConnectionStrings:DefaultConnection is missing. Configure it with user secrets or ConnectionStrings__DefaultConnection.");
         }
 
         var jwtKey = builder.Configuration["Jwt:Key"];
@@ -27,35 +27,27 @@ class Program
             Encoding.UTF8.GetByteCount(jwtKey) < 32)
         {
             throw new InvalidOperationException(
-                "Jwt:Key must be configured with a secret containing at least 32 bytes. Use user secrets or the Jwt__Key environment variable.");
+                "Jwt:Key must be configured with a secret of at least 32 bytes. Use user secrets or Jwt__Key.");
         }
 
         builder.Services.AddScoped<BankingAPI.Services.AuditService>();
-
         builder.Services.AddDbContext<BankingContext>(options =>
             options.UseSqlServer(connectionString));
 
-        var allowedOrigins = builder.Configuration
-            .GetSection("Cors:AllowedOrigins")
-            .Get<string[]>() ?? Array.Empty<string>();
+        var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+            ?? Array.Empty<string>();
 
         if (allowedOrigins.Length == 0 && builder.Environment.IsDevelopment())
-        {
             allowedOrigins = new[] { "http://localhost:3000" };
-        }
 
         builder.Services.AddCors(options =>
-        {
             options.AddPolicy("AllowReact", policy =>
             {
                 if (allowedOrigins.Length > 0)
-                {
                     policy.WithOrigins(allowedOrigins);
-                }
 
                 policy.AllowAnyHeader().AllowAnyMethod();
-            });
-        });
+            }));
 
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
@@ -76,12 +68,7 @@ class Program
 
         builder.Services.AddSwaggerGen(options =>
         {
-            options.SwaggerDoc("v1", new OpenApiInfo
-            {
-                Title = "Bank System API",
-                Version = "v1"
-            });
-
+            options.SwaggerDoc("v1", new OpenApiInfo { Title = "Bank System API", Version = "v1" });
             options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
             {
                 Name = "Authorization",
@@ -91,7 +78,6 @@ class Program
                 In = ParameterLocation.Header,
                 Description = "Enter your token like this: Bearer eyJhbGci..."
             });
-
             options.AddSecurityRequirement(new OpenApiSecurityRequirement
             {
                 {
@@ -120,11 +106,10 @@ class Program
         app.UseCors("AllowReact");
         app.UseAuthentication();
         app.UseAuthorization();
-
         app.MapHealthChecks("/health");
         app.MapControllers();
 
-        // Render terminates HTTPS at its proxy. The container listens on HTTP internally.
+        // Hosting platforms terminate HTTPS at their reverse proxy.
         await app.RunAsync();
     }
 }
