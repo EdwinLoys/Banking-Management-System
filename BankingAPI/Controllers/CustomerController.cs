@@ -282,6 +282,7 @@ namespace BankingAPI.Controllers
         }
 
         [HttpGet("debug")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Debug()
         {
             try
