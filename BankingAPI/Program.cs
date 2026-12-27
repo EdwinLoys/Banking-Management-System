@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using BankingAPI.Models;
+using System.ComponentModel.DataAnnotations;
 using System.Text;
 
 namespace BankingAPI;
@@ -28,6 +30,26 @@ class Program
         {
             throw new InvalidOperationException(
                 "Jwt:Key must be configured with a secret of at least 32 bytes. Use user secrets or Jwt__Key.");
+        }
+
+        var bootstrapAdminEmail = builder.Configuration["BootstrapAdmin:Email"]?.Trim();
+        var bootstrapAdminPassword = builder.Configuration["BootstrapAdmin:Password"];
+        var bootstrapAdminFullName = builder.Configuration["BootstrapAdmin:FullName"]?.Trim();
+        var hasBootstrapAdminEmail = !string.IsNullOrWhiteSpace(bootstrapAdminEmail);
+        var hasBootstrapAdminPassword = !string.IsNullOrWhiteSpace(bootstrapAdminPassword);
+
+        if (hasBootstrapAdminEmail != hasBootstrapAdminPassword)
+        {
+            throw new InvalidOperationException(
+                "Configure both BootstrapAdmin:Email and BootstrapAdmin:Password, or leave both unset.");
+        }
+
+        if (hasBootstrapAdminEmail &&
+            (!new EmailAddressAttribute().IsValid(bootstrapAdminEmail) ||
+             Encoding.UTF8.GetByteCount(bootstrapAdminPassword!) is < 12 or > 72))
+        {
+            throw new InvalidOperationException(
+                "BootstrapAdmin:Email must be valid and BootstrapAdmin:Password must be 12-72 UTF-8 bytes.");
         }
 
         builder.Services.AddScoped<BankingAPI.Services.AuditService>();
@@ -95,6 +117,26 @@ class Program
         });
 
         var app = builder.Build();
+
+        if (hasBootstrapAdminEmail)
+        {
+            using var scope = app.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<BankingContext>();
+
+            if (!await db.Users.AnyAsync())
+            {
+                db.Users.Add(new User
+                {
+                    FullName = string.IsNullOrWhiteSpace(bootstrapAdminFullName)
+                        ? "Administrator"
+                        : bootstrapAdminFullName,
+                    Email = bootstrapAdminEmail!.ToLowerInvariant(),
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(bootstrapAdminPassword),
+                    Role = "Admin"
+                });
+                await db.SaveChangesAsync();
+            }
+        }
 
         if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Swagger:Enabled"))
         {
