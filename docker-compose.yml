@@ -30,6 +30,9 @@ services:
       ConnectionStrings__DefaultConnection: "Server=database,1433;Database=BankingDB;User Id=sa;Password=${SA_PASSWORD};Encrypt=True;TrustServerCertificate=True;"
       Jwt__Key: ${JWT_KEY:?Set JWT_KEY in your .env file}
       Cors__AllowedOrigins__0: ${FRONTEND_ORIGIN:-http://localhost:8080}
+      BootstrapAdmin__Email: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BootstrapAdmin__Password: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      BootstrapAdmin__FullName: ${BOOTSTRAP_ADMIN_FULL_NAME:-}
     ports:
       - "10000:10000"
     volumes:

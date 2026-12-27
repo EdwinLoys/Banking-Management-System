@@ -164,7 +164,9 @@ For an existing database containing banking data, do not run migrations until yo
 
 ### 4 — Create the first Admin account
 
-Start the API (press **F5**), then call this in Swagger (`https://localhost:7001/swagger`):
+To create it automatically on API startup, configure `BootstrapAdmin__Email` and `BootstrapAdmin__Password` as server-side environment variables (or .NET user secrets) before starting the API. The password must be 12–72 UTF-8 bytes; `BootstrapAdmin__FullName` is optional. After the account is created, remove the bootstrap secrets. They are only used when the migrated database contains no users, and never reset an existing account.
+
+Alternatively, leave both variables unset, start the API (press **F5**), and call this in Swagger (`https://localhost:7001/swagger`):
 
 ```
 POST /api/auth/create-staff
@@ -192,7 +194,7 @@ Open [http://localhost:3000](http://localhost:3000)
 
 ## 🔑 Initial administrator account
 
-There are no default login credentials. On a new, empty database, the first account created through `POST /api/auth/create-staff` is assigned the Admin role. After that, only an authenticated administrator can create staff accounts. Choose a unique strong password for the initial administrator.
+There are no default login credentials. On a new, migrated database, configure `BootstrapAdmin__Email` and `BootstrapAdmin__Password` on the API host to create the initial Admin on startup, or use `POST /api/auth/create-staff` to create the first account manually. The login uses the configured email and password. After that, only an authenticated administrator can create staff accounts. Never put these credentials in frontend/Vercel `REACT_APP_*` variables.
 
 ---
 
@@ -291,11 +293,11 @@ Docker support is available for the ASP.NET Core API, React frontend, and a loca
 ### Start the application locally
 
 1. Copy `.env.example` to `.env` in the repository root.
-2. Replace `SA_PASSWORD` and `JWT_KEY` with your own strong secret values. Do not commit the `.env` file.
-3. Start the containers from the repository root:
+2. Replace `SA_PASSWORD` and `JWT_KEY` with your own strong secret values, and optionally set the bootstrap admin values. Do not commit the `.env` file.
+3. Start SQL Server first:
 
 ```bash
-docker compose up --build -d
+docker compose up -d database
 ```
 
 4. Apply the existing EF Core migrations to the SQL Server database. With the .NET 8 SDK installed, run:
@@ -315,7 +317,13 @@ dotnet ef database update
 
 The SQL Server container must be healthy first. If the EF command is not installed, install the .NET 8 tool with `dotnet tool install --global dotnet-ef --version 8.0.0`.
 
-5. Open the frontend at [http://localhost:8080](http://localhost:8080). The API health endpoint is [http://localhost:10000/health](http://localhost:10000/health).
+5. Start the API and frontend after migrations have completed:
+
+```bash
+docker compose up --build -d
+```
+
+Open the frontend at [http://localhost:8080](http://localhost:8080). The API health endpoint is [http://localhost:10000/health](http://localhost:10000/health).
 
 Useful commands:
 
@@ -336,6 +344,8 @@ Configure these values in your hosting platform rather than committing secrets:
 - `Jwt__Key`: random secret of at least 32 bytes.
 - `Cors__AllowedOrigins__0`: exact public frontend origin, including scheme.
 - `ASPNETCORE_HTTP_PORTS`: API container listens on port 10000.
+- `BootstrapAdmin__Email` and `BootstrapAdmin__Password`: optional initial admin credentials, configured only on the API host and removed after the first account is created.
+- `BootstrapAdmin__FullName`: optional display name for the initial administrator.
 - `REACT_APP_API_URL`: public API base URL, supplied when building the React image.
 
 The React application embeds its API URL at build time. Rebuild the frontend image after changing `REACT_APP_API_URL`. The API Swagger UI is disabled by default in Production. For local Docker development, set `SWAGGER_ENABLED=true` in `.env` and recreate the API container. Keep it `false` on public deployments. The `/health` endpoint is available in all environments.
