@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
@@ -195,12 +195,12 @@ export default function Dashboard() {
   const token    = localStorage.getItem('token');
   const role     = localStorage.getItem('role')||'Employee';
   const isAdmin  = role === 'Admin';
-  const headers  = { Authorization: `Bearer ${token}` };
+  const headers  = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
 
-  const toast$ = (msg,type='ok') => {
+  const toast$ = useCallback((msg,type='ok') => {
     setToast({msg,type});
     setTimeout(()=>setToast({msg:'',type:'ok'}),4500);
-  };
+  }, []);
   const openModal = (t,d={}) => {
     setForm(d); setModal(t); setDd(null);
     setPayResult(null); setNewCustRes(null); setNewLoanRes(null);
@@ -273,7 +273,7 @@ export default function Dashboard() {
       if (e?.response?.status===401) navigate('/login');
       else toast$('❌ Cannot reach the server. Check the API is running.','err');
     } finally { setLoading(false); }
-  },[isAdmin]);
+  },[headers,isAdmin,navigate,toast$]);
 
   useEffect(()=>{load();},[load]);
   useEffect(()=>{
